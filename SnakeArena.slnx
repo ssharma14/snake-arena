@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/server/">
+    <Project Path="server/SnakeArena.Api/SnakeArena.Api.csproj" />
+    <Project Path="server/SnakeArena.Application/SnakeArena.Application.csproj" />
+    <Project Path="server/SnakeArena.Domain/SnakeArena.Domain.csproj" />
+    <Project Path="server/SnakeArena.Infrastructure/SnakeArena.Infrastructure.csproj" />
+    <Project Path="server/SnakeArena.Tests/SnakeArena.Tests.csproj" />
+  </Folder>
+</Solution>
