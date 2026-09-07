@@ -1,4 +1,6 @@
+using Microsoft.EntityFrameworkCore;
 using SnakeArena.Application.Abstractions;
+using SnakeArena.Infrastructure.Persistence;
 using SnakeArena.Infrastructure.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,10 +10,21 @@ const string ReactDevelopmentPolicy = "ReactDevelopment";
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
-builder.Services.AddSingleton<
-  IPlayerRepository,
-  InMemoryPlayerRepository
->();
+var connectionString = builder.Configuration.GetConnectionString(
+  "SnakeArena"
+) ?? throw new InvalidOperationException(
+  "The SnakeArena database connection string is missing."
+);
+
+builder.Services.AddDbContext<SnakeArenaDbContext>(options =>
+{
+  options.UseMySql(
+    connectionString,
+    ServerVersion.AutoDetect(connectionString)
+  );
+});
+
+builder.Services.AddScoped<IPlayerRepository, PlayerRepository>();
 
 builder.Services.AddCors(options =>
 {
