@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { INITIAL_SPEED } from "../game/constants";
 import {
   advanceGame,
-  canChangeDirection,
   createInitialState,
+  requestDirection,
+  toggleRunning,
 } from "../game/gameEngine";
 import type { Direction } from "../game/gameTypes";
 
@@ -20,12 +21,18 @@ export function useSnakeGame() {
     }));
   }, []);
 
+  // Pause / resume only; does nothing before the game starts or after it ends.
   const pause = useCallback(() => {
-    setGame((current) => ({
-      ...current,
-      status:
-        current.status === "PAUSED" ? "RUNNING" : "PAUSED",
-    }));
+    setGame((current) =>
+      current.status === "RUNNING" || current.status === "PAUSED"
+        ? toggleRunning(current)
+        : current,
+    );
+  }, []);
+
+  // Space bar: start, pause/resume, or play again.
+  const toggle = useCallback(() => {
+    setGame(toggleRunning);
   }, []);
 
   const restart = useCallback(() => {
@@ -36,16 +43,7 @@ export function useSnakeGame() {
   }, []);
 
   const changeDirection = useCallback((direction: Direction) => {
-    setGame((current) => {
-      if (!canChangeDirection(current.nextDirection, direction)) {
-        return current;
-      }
-
-      return {
-        ...current,
-        nextDirection: direction,
-      };
-    });
+    setGame((current) => requestDirection(current, direction));
   }, []);
 
   useEffect(() => {
@@ -68,6 +66,7 @@ export function useSnakeGame() {
     game,
     start,
     pause,
+    toggle,
     restart,
     changeDirection,
   };

@@ -54,7 +54,8 @@ function hitSnake(head: Position, snake: Position[]): boolean {
   return snake.some((segment) => positionsMatch(head, segment));
 }
 
-function generateFood(snake: Position[]): Position {
+// Returns null when the snake fills the whole board (no free cell left).
+export function generateFood(snake: Position[]): Position | null {
   const availableCells: Position[] = [];
 
   for (let y = 0; y < GRID_SIZE; y += 1) {
@@ -65,6 +66,10 @@ function generateFood(snake: Position[]): Position {
         availableCells.push(position);
       }
     }
+  }
+
+  if (availableCells.length === 0) {
+    return null;
   }
 
   return availableCells[
@@ -98,10 +103,14 @@ export function advanceGame(state: GameState): GameState {
     nextSnake.pop();
   }
 
+  const nextFood = ateFood ? generateFood(nextSnake) : state.food;
+
   return {
     ...state,
     snake: nextSnake,
-    food: ateFood ? generateFood(nextSnake) : state.food,
+    // The board is full: nowhere left to put food, so the game ends.
+    food: nextFood ?? state.food,
+    status: nextFood ? state.status : "GAME_OVER",
     direction: state.nextDirection,
     score: ateFood ? state.score + 10 : state.score,
   };
@@ -119,4 +128,35 @@ export function canChangeDirection(
   };
 
   return opposites[current] !== requested;
+}
+
+// Applies a direction key press. Turns are checked against the direction the
+// snake actually moved last tick, not the one already queued: otherwise two
+// quick presses (e.g. UP then LEFT while moving RIGHT) within one tick would
+// turn the snake straight back into its own neck.
+export function requestDirection(
+  state: GameState,
+  requested: Direction,
+): GameState {
+  if (
+    state.status === "GAME_OVER" ||
+    !canChangeDirection(state.direction, requested)
+  ) {
+    return state;
+  }
+
+  return { ...state, nextDirection: requested };
+}
+
+// Space bar: start, pause/resume, or play again after a game over.
+export function toggleRunning(state: GameState): GameState {
+  switch (state.status) {
+    case "IDLE":
+    case "PAUSED":
+      return { ...state, status: "RUNNING" };
+    case "RUNNING":
+      return { ...state, status: "PAUSED" };
+    case "GAME_OVER":
+      return { ...createInitialState(), status: "RUNNING" };
+  }
 }

@@ -20,27 +20,25 @@ export default function App() {
     game,
     start,
     pause,
+    toggle,
     restart,
     changeDirection,
   } = useSnakeGame();
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      const direction = keyDirections[event.key];
+      // Lower-case letters so W/A/S/D also work with Caps Lock or Shift.
+      const direction =
+        keyDirections[event.key.length === 1 ? event.key.toLowerCase() : event.key];
 
       if (direction) {
         event.preventDefault();
         changeDirection(direction);
       }
 
-      if (event.code === "Space") {
+      if (event.code === "Space" && !event.repeat) {
         event.preventDefault();
-
-        if (game.status === "IDLE") {
-          start();
-        } else {
-          pause();
-        }
+        toggle();
       }
     }
 
@@ -49,7 +47,7 @@ export default function App() {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [changeDirection, game.status, pause, start]);
+  }, [changeDirection, toggle]);
 
   return (
     <main className="game-page">
@@ -93,8 +91,7 @@ export default function App() {
         </div>
 
         {game.status === "GAME_OVER" && (
-          <div role="dialog" aria-labelledby="game-over-heading" className="game-score
-          z">
+          <div role="dialog" aria-labelledby="game-over-heading" className="game-score">
             <h2 id="game-over-heading">Game over</h2>
             <p>Your score was {game.score}.</p>
             <button onClick={restart}>Play again</button>
