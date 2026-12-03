@@ -1,9 +1,17 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SnakeArena.Domain.Entities;
+using SnakeArena.Infrastructure.Identity;
 
 namespace SnakeArena.Infrastructure.Persistence;
 
-public sealed class SnakeArenaDbContext : DbContext
+public sealed class SnakeArenaDbContext :
+  IdentityDbContext<
+    ApplicationUser,
+    IdentityRole<Guid>,
+    Guid
+  >
 {
   public SnakeArenaDbContext(
     DbContextOptions<SnakeArenaDbContext> options
@@ -13,6 +21,9 @@ public sealed class SnakeArenaDbContext : DbContext
 
   public DbSet<Player> Players => Set<Player>();
 
+  public DbSet<RefreshToken> RefreshTokens =>
+    Set<RefreshToken>();
+
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
     base.OnModelCreating(modelBuilder);
@@ -20,5 +31,18 @@ public sealed class SnakeArenaDbContext : DbContext
     modelBuilder.ApplyConfigurationsFromAssembly(
       typeof(SnakeArenaDbContext).Assembly
     );
+
+    modelBuilder.Entity<ApplicationUser>(builder =>
+    {
+      builder.HasOne<Player>()
+        .WithOne()
+        .HasForeignKey<ApplicationUser>(
+          user => user.PlayerId
+        )
+        .OnDelete(DeleteBehavior.Cascade);
+
+      builder.HasIndex(user => user.PlayerId)
+        .IsUnique();
+    });
   }
 }
